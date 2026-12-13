@@ -11,7 +11,6 @@ function loadServiceAccount() {
       "A variável GOOGLE_APPLICATION_CREDENTIALS não está definida no .env.",
     );
   }
-const credentialPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
   const absolutePath = path.isAbsolute(credentialPath)
     ? credentialPath
     : path.resolve(process.cwd(), credentialPath);
