@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Locais - Sistema de Manutenção</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/dashboard.css" />
+    <link rel="stylesheet" href="../css/forms.css" />
+  </head>
+  <body class="bg-light">
+    <div class="container-fluid">
+      <div class="row">
+        <aside class="col-md-3 col-lg-2 bg-dark text-white min-vh-100">
+          <h4 class="mb-4">Manutenção</h4>
+          <p id="userInfo"></p>
+          <p>
+            <span id="roleBadge" class="badge text-bg-secondary d-none"></span>
+          </p>
+          <nav class="nav flex-column">
+            <a class="nav-link text-white" href="dashboard.html">Dashboard</a>
+            <a class="nav-link text-white" href="equipments.html">Equipamentos</a>
+            <a class="nav-link text-white d-none" id="navUsers" href="users.html">Usuários</a>
+            <a class="nav-link text-white" href="categories.html">Categorias</a>
+            <a class="nav-link text-white active" href="locations.html">Locais</a>
+            <a class="nav-link text-white" href="technicians.html">Técnicos</a>
+            <button id="logoutButton" class="btn btn-outline-danger">Sair</button>
+          </nav>
+        </aside>
+        <main class="col-md-9 col-lg-10 p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h4 mb-0">Locais</h2>
+            <button id="btnNewLocation" type="button" class="btn btn-primary d-none">
+              Novo Local
+            </button>
+          </div>
+          <div id="pageAlert" class="alert alert-danger d-none" role="alert"></div>
+          <div id="pageSuccess" class="alert alert-success d-none" role="status"></div>
+          <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>CEP</th>
+                  <th>Endereço</th>
+                  <th>Bairro</th>
+                  <th>Cidade/UF</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="locationsTable"></tbody>
+            </table>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="modal fade" id="locationModal" tabindex="-1" aria-labelledby="locationModalTitle" aria-hidden="true">
+      <div class="modal-dialog">
+        <form class="modal-content" id="locationForm" novalidate>
+          <div class="modal-header">
+            <h5 class="modal-title" id="locationModalTitle">Novo Local</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          </div>
+          <div class="modal-body">
+            <div id="formAlert" class="alert alert-danger d-none" role="alert"></div>
+            <div class="mb-3">
+              <label for="locationName" class="form-label">Nome do local</label>
+              <input type="text" id="locationName" class="form-control" placeholder="Ex.: Sede Principal, Bloco A" required />
+              <div class="invalid-feedback">Informe o nome do local.</div>
+            </div>
+            <div class="row">
+              <div class="col-md-5 mb-3">
+                <label for="locationCep" class="form-label">CEP</label>
+                <input type="text" id="locationCep" class="form-control" placeholder="00000-000" required />
+                <div class="invalid-feedback">Informe o CEP.</div>
+              </div>
+              <div class="col-md-7 mb-3">
+                <label for="locationNeighborhood" class="form-label">Bairro</label>
+                <input type="text" id="locationNeighborhood" class="form-control" required />
+                <div class="invalid-feedback">Informe o bairro.</div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-8 mb-3">
+                <label for="locationStreet" class="form-label">Rua / Logradouro</label>
+                <input type="text" id="locationStreet" class="form-control" required />
+                <div class="invalid-feedback">Informe a rua.</div>
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="locationNumber" class="form-label">Número (opcional)</label>
+                <input type="text" id="locationNumber" class="form-control" />
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-8 mb-3">
+                <label for="locationCity" class="form-label">Cidade</label>
+                <input type="text" id="locationCity" class="form-control" required />
+                <div class="invalid-feedback">Informe a cidade.</div>
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="locationState" class="form-label">UF</label>
+                <input type="text" id="locationState" class="form-control" maxlength="2" placeholder="SC" required />
+                <div class="invalid-feedback">Informe a UF.</div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" id="btnSaveLocation" class="btn btn-success">Salvar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalTitle" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="deleteModalTitle">Excluir local</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          </div>
+          <div class="modal-body">
+            <div id="deleteAlert" class="alert alert-danger d-none" role="alert"></div>
+            <p id="deleteMessage" class="mb-0"></p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="button" id="btnConfirmDelete" class="btn btn-danger">Excluir</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <p>2026 Sistema de Controle e Manutenção de Equipamentos ADS2026-2</p>
+    </footer>
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+      crossorigin="anonymous"
+    ></script>
+    <script type="module" src="../js/locations.js"></script>
+  </body>
+</html>
