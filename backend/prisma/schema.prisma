@@ -1,27 +1,74 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
-generator client {
+﻿generator client {
   provider = "prisma-client-js"
   output   = "../src/generated/prisma"
-  binaryTargets = ["native","windows"]
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+}
+
+model Category {
+  id         Int         @id @default(autoincrement())
+  name       String      @unique
+  equipments Equipment[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model Location {
+  id           Int         @id @default(autoincrement())
+  name         String
+  cep          String
+  street       String
+  number       String?
+  neighborhood String
+  city         String
+  state        String
+  equipments   Equipment[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Technician {
+  id            Int            @id @default(autoincrement())
+  name          String
+  phone         String
+  email         String         @unique
+  specialty     String
+  serviceOrders ServiceOrder[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 }
 
 model Equipment {
-  id Int @id @default(autoincrement())
-  name String
-  patrimony String @unique
-  status String
+  id              Int            @id @default(autoincrement())
+  name            String
+  patrimony       String         @unique
+  status          String
+  photoUrl        String?
   acquisitionDate DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  categoryId      Int
+  category        Category       @relation(fields: [categoryId], references: [id])
+  locationId      Int
+  location        Location       @relation(fields: [locationId], references: [id])
+  serviceOrders   ServiceOrder[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model ServiceOrder {
+  id           Int        @id @default(autoincrement())
+  equipmentId  Int
+  equipment    Equipment  @relation(fields: [equipmentId], references: [id])
+  technicianId Int
+  technician   Technician @relation(fields: [technicianId], references: [id])
+  description  String
+  priority     String
+  type         String
+  status       String
+  date         DateTime   @default(now())
+  completedAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 }
