@@ -35,6 +35,25 @@ let editingId = null;
 let deletingId = null;
 let currentRole = "viewer";
 
+function formatPhone(value) {
+  const digits = String(value || "").replace(/\D/g, "").slice(0, 11);
+  if (digits.length === 0) return "";
+  if (digits.length <= 2) return "(" + digits;
+  if (digits.length <= 6) return "(" + digits.slice(0, 2) + ") " + digits.slice(2);
+  if (digits.length <= 10) {
+    return "(" + digits.slice(0, 2) + ") " + digits.slice(2, 6) + "-" + digits.slice(6);
+  }
+  return "(" + digits.slice(0, 2) + ") " + digits.slice(2, 7) + "-" + digits.slice(7, 11);
+}
+
+phoneInput.addEventListener("input", () => {
+  phoneInput.value = formatPhone(phoneInput.value);
+  const digits = phoneInput.value.replace(/\D/g, "");
+  if (digits.length >= 10 && digits.length <= 11) {
+    phoneInput.classList.remove("is-invalid");
+  }
+});
+
 function showIn(element, message) {
   element.textContent = message;
   element.classList.remove("d-none");
@@ -125,7 +144,7 @@ function renderTable() {
     const row = document.createElement("tr");
     row.appendChild(createCell(tech.name || "-"));
     row.appendChild(createCell(tech.email || "-"));
-    row.appendChild(createCell(tech.phone || "-"));
+    row.appendChild(createCell(tech.phone ? formatPhone(tech.phone) : "-"));
     row.appendChild(createCell(tech.specialty || "-"));
     const actions = document.createElement("td");
     if (isAdmin(currentRole)) {
@@ -190,7 +209,7 @@ techniciansTable.addEventListener("click", async (event) => {
     modalTitle.textContent = "Editar Técnico";
     nameInput.value = tech.name || "";
     emailInput.value = tech.email || "";
-    phoneInput.value = tech.phone || "";
+    phoneInput.value = formatPhone(tech.phone || "");
     specialtyInput.value = tech.specialty || "";
     technicianModal.show();
   } catch (error) {
@@ -202,14 +221,21 @@ techniciansTable.addEventListener("click", async (event) => {
 
 function validateForm() {
   let valid = true;
-  [nameInput, phoneInput, specialtyInput].forEach((input) => {
+  [nameInput, specialtyInput].forEach((input) => {
     const empty = input.value.trim() === "";
     input.classList.toggle("is-invalid", empty);
     if (empty) valid = false;
   });
+
+  const phoneDigits = phoneInput.value.replace(/\D/g, "");
+  const phoneInvalid = phoneDigits.length < 10 || phoneDigits.length > 11;
+  phoneInput.classList.toggle("is-invalid", phoneInvalid);
+  if (phoneInvalid) valid = false;
+
   const emailInvalid = emailInput.value.trim() === "" || !emailInput.checkValidity();
   emailInput.classList.toggle("is-invalid", emailInvalid);
   if (emailInvalid) valid = false;
+
   return valid;
 }
 
@@ -221,7 +247,7 @@ technicianForm.addEventListener("submit", async (event) => {
   const payload = {
     name: nameInput.value.trim(),
     email: emailInput.value.trim(),
-    phone: phoneInput.value.trim(),
+    phone: formatPhone(phoneInput.value),
     specialty: specialtyInput.value.trim(),
   };
 

@@ -20,6 +20,7 @@ const formAlert = document.getElementById("formAlert");
 const modalTitle = document.getElementById("locationModalTitle");
 const nameInput = document.getElementById("locationName");
 const cepInput = document.getElementById("locationCep");
+const cepStatus = document.getElementById("cepStatus");
 const streetInput = document.getElementById("locationStreet");
 const numberInput = document.getElementById("locationNumber");
 const neighborhoodInput = document.getElementById("locationNeighborhood");
@@ -37,6 +38,90 @@ let locations = [];
 let editingId = null;
 let deletingId = null;
 let currentRole = "viewer";
+let lastFetchedCep = "";
+
+function formatCep(value) {
+  const digits = String(value || "").replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 5) return digits;
+  return digits.slice(0, 5) + "-" + digits.slice(5);
+}
+
+function setCepStatus(text, className) {
+  if (!cepStatus) return;
+  cepStatus.textContent = text;
+  cepStatus.className = "form-text " + (className || "");
+}
+
+async function fetchAddressByCep(rawValue) {
+  const digits = String(rawValue || "").replace(/\D/g, "");
+  if (digits.length !== 8 || digits === lastFetchedCep) return;
+
+  lastFetchedCep = digits;
+  setCepStatus("Buscando endereço...", "text-muted");
+
+  try {
+    const response = await fetch("https://viacep.com.br/ws/" + digits + "/json/");
+    if (!response.ok) throw new Error("Erro HTTP ao consultar CEP.");
+    const data = await response.json();
+
+    if (data.erro) {
+      setCepStatus("CEP não encontrado. Preencha manualmente.", "text-danger");
+      return;
+    }
+
+    if (data.logradouro) {
+      streetInput.value = data.logradouro;
+      streetInput.classList.remove("is-invalid");
+    }
+    if (data.bairro) {
+      neighborhoodInput.value = data.bairro;
+      neighborhoodInput.classList.remove("is-invalid");
+    }
+    if (data.localidade) {
+      cityInput.value = data.localidade;
+      cityInput.classList.remove("is-invalid");
+    }
+    if (data.uf) {
+      stateInput.value = data.uf.toUpperCase();
+      stateInput.classList.remove("is-invalid");
+    }
+
+    cepInput.classList.remove("is-invalid");
+    setCepStatus("Endereço preenchido automaticamente.", "text-success");
+
+    if (data.logradouro) {
+      numberInput.focus();
+    } else {
+      streetInput.focus();
+    }
+  } catch (error) {
+    console.error("Erro ao consultar ViaCEP:", error);
+    lastFetchedCep = "";
+    setCepStatus("Não foi possível buscar o CEP agora. Preencha manualmente.", "text-warning");
+  }
+}
+
+cepInput.addEventListener("input", () => {
+  cepInput.value = formatCep(cepInput.value);
+  const digits = cepInput.value.replace(/\D/g, "");
+  if (digits.length < 8) {
+    lastFetchedCep = "";
+    setCepStatus("", "");
+  } else if (digits.length === 8) {
+    fetchAddressByCep(digits);
+  }
+});
+
+cepInput.addEventListener("blur", () => {
+  const digits = cepInput.value.replace(/\D/g, "");
+  if (digits.length === 8) {
+    fetchAddressByCep(digits);
+  }
+});
+
+stateInput.addEventListener("input", () => {
+  stateInput.value = stateInput.value.replace(/[^a-zA-Z]/g, "").toUpperCase().slice(0, 2);
+});
 
 function showIn(element, message) {
   element.textContent = message;
@@ -128,7 +213,7 @@ function renderTable() {
     const row = document.createElement("tr");
     const address = loc.number ? loc.street + ", " + loc.number : loc.street || "-";
     row.appendChild(createCell(loc.name || "-"));
-    row.appendChild(createCell(loc.cep || "-"));
+    row.appendChild(createCell(loc.cep ? formatCep(loc.cep) : "-"));
     row.appendChild(createCell(address));
     row.appendChild(createCell(loc.neighborhood || "-"));
     row.appendChild(createCell((loc.city || "-") + "/" + (loc.state || "-")));
@@ -164,6 +249,8 @@ function resetForm() {
   locationForm.reset();
   locationForm.querySelectorAll(".is-invalid").forEach((el) => el.classList.remove("is-invalid"));
   hideIn(formAlert);
+  lastFetchedCep = "";
+  setCepStatus("", "");
 }
 
 btnNewLocation.addEventListener("click", () => {
@@ -194,7 +281,8 @@ locationsTable.addEventListener("click", async (event) => {
     resetForm();
     modalTitle.textContent = "Editar Local";
     nameInput.value = loc.name || "";
-    cepInput.value = loc.cep || "";
+    cepInput.value = formatCep(loc.cep || "");
+    lastFetchedCep = cepInput.value.replace(/\D/g, "");
     streetInput.value = loc.street || "";
     numberInput.value = loc.number || "";
     neighborhoodInput.value = loc.neighborhood || "";
@@ -210,11 +298,17 @@ locationsTable.addEventListener("click", async (event) => {
 
 function validateForm() {
   let valid = true;
-  [nameInput, cepInput, streetInput, neighborhoodInput, cityInput, stateInput].forEach((input) => {
+  [nameInput, streetInput, neighborhoodInput, cityInput, stateInput].forEach((input) => {
     const empty = input.value.trim() === "";
     input.classList.toggle("is-invalid", empty);
     if (empty) valid = false;
   });
+
+  const cepDigits = cepInput.value.replace(/\D/g, "");
+  const cepInvalid = cepDigits.length !== 8;
+  cepInput.classList.toggle("is-invalid", cepInvalid);
+  if (cepInvalid) valid = false;
+
   return valid;
 }
 
@@ -225,7 +319,7 @@ locationForm.addEventListener("submit", async (event) => {
 
   const payload = {
     name: nameInput.value.trim(),
-    cep: cepInput.value.trim(),
+    cep: formatCep(cepInput.value),
     street: streetInput.value.trim(),
     number: numberInput.value.trim() || null,
     neighborhood: neighborhoodInput.value.trim(),

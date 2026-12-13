@@ -78,8 +78,17 @@
             <div class="row">
               <div class="col-md-5 mb-3">
                 <label for="locationCep" class="form-label">CEP</label>
-                <input type="text" id="locationCep" class="form-control" placeholder="00000-000" required />
-                <div class="invalid-feedback">Informe o CEP.</div>
+                <input
+                  type="text"
+                  id="locationCep"
+                  class="form-control"
+                  inputmode="numeric"
+                  maxlength="9"
+                  placeholder="00000-000"
+                  required
+                />
+                <div class="invalid-feedback">Informe um CEP válido (8 dígitos).</div>
+                <div id="cepStatus" class="form-text"></div>
               </div>
               <div class="col-md-7 mb-3">
                 <label for="locationNeighborhood" class="form-label">Bairro</label>

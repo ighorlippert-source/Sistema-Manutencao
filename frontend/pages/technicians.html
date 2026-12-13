@@ -81,8 +81,16 @@
             </div>
             <div class="mb-3">
               <label for="technicianPhone" class="form-label">Telefone</label>
-              <input type="tel" id="technicianPhone" class="form-control" placeholder="(00) 00000-0000" required />
-              <div class="invalid-feedback">Informe o telefone do técnico.</div>
+              <input
+                type="tel"
+                id="technicianPhone"
+                class="form-control"
+                inputmode="numeric"
+                maxlength="15"
+                placeholder="(00) 00000-0000"
+                required
+              />
+              <div class="invalid-feedback">Informe um telefone válido com DDD (10 ou 11 dígitos).</div>
             </div>
             <div class="mb-3">
               <label for="technicianSpecialty" class="form-label">Especialidade</label>
