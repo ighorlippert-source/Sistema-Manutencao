@@ -1,61 +1,86 @@
 <!-- TEM UM PROBLEMA AQUI TAMBÉM? -->
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Usuários - Sistema de Manutenção</title>
-        <!-- <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Usuários - Sistema de Manutenção</title>
+    <!-- <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
         <link rel="stylesheet" href="../css/style.css"> -->
-        <link rel="stylesheet" href="../css/dashboard.css">
-        <link rel="stylesheet" href="../css/forms.css">
-    </head>
-    <body class="bg-light">
-        <div class="container-fluid">
-            <div class="row">
-                <aside class="col-md-3 col-lg-2 bg-dark text-white min-vh-100">
-                    <h4 class="mb-4">Manutenção</h4>
-                    <p id="userInfo"></p>
-                    <nav class="nav flex-column">
-                        <a class="nav-link text-white" href="dashboard.html">Dashboard</a>
-                        <a class="nav-link text-white" href="equipments.html">Equipamentos</a>
-                        <a class="nav-link text-white active" id="navUsers" href="users.html">Usuários</a>
-                        <a class="nav-link text-white" href="#">Categorias</a>
-                        <a class="nav-link text-white" href="#">Tecnicos</a>
-                        <button id="logoutButton" class="btn btn-outline-danger">Sair</button>
-                    </nav>
-                </aside>
-                <main class="col-md-9 col-lg-10 p-4">
-                    <h2 class="h4 mb-3">Usuários e permissões</h2>
-                    <div id="restrictedMessage" class="alert alert-warning d-none" role="alert">Acesso restrito a administradores.</div>
-                    <div id="usersContent" class="d-none">
-                        <div class="alert alert-info" role="note">
-                            Após alterar o perfil, o usuário afetado precisa sair e entrar novamente (ou recarregar a página) para que a nova permissão seja aplicada.
-                        </div>
-                        <div id="pageAlert" class="alert alert-danger d-none" role="alert"></div>
-                        <div id="pageSuccess" class="alert alert-success d-none" role="status"></div>
-                        <div class="table-responsive">
-                            <table class="table table-striped table-hover align-middle">
-                                <thead>
-                                    <tr>
-                                        <th>E-mail</th>
-                                        <th>Nome</th>
-                                        <th>Perfil atual</th>
-                                        <th>Novo perfil</th>
-                                        <th>Ações</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="usersTable"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </main>
+    <link rel="stylesheet" href="../css/dashboard.css" />
+    <link rel="stylesheet" href="../css/forms.css" />
+  </head>
+  <body class="bg-light">
+    <div class="container-fluid">
+      <div class="row">
+        <aside class="col-md-3 col-lg-2 bg-dark text-white min-vh-100">
+          <h4 class="mb-4">Manutenção</h4>
+          <p id="userInfo"></p>
+          <nav class="nav flex-column">
+            <a class="nav-link text-white" href="dashboard.html">Dashboard</a>
+            <a class="nav-link text-white" href="equipments.html"
+              >Equipamentos</a
+            >
+            <a
+              class="nav-link text-white active"
+              id="navUsers"
+              href="users.html"
+              >Usuários</a
+            >
+            <a class="nav-link text-white" href="#">Categorias</a>
+            <a class="nav-link text-white" href="#">Tecnicos</a>
+            <button id="logoutButton" class="btn btn-outline-danger">
+              Sair
+            </button>
+          </nav>
+        </aside>
+        <main class="col-md-9 col-lg-10 p-4">
+          <h2 class="h4 mb-3">Usuários e permissões</h2>
+          <div
+            id="restrictedMessage"
+            class="alert alert-warning d-none"
+            role="alert"
+          >
+            Acesso restrito a administradores.
+          </div>
+          <div id="usersContent" class="d-none">
+            <div class="alert alert-info" role="note">
+              Após alterar o perfil, o usuário afetado precisa sair e entrar
+              novamente (ou recarregar a página) para que a nova permissão seja
+              aplicada.
             </div>
-        </div>
+            <div
+              id="pageAlert"
+              class="alert alert-danger d-none"
+              role="alert"
+            ></div>
+            <div
+              id="pageSuccess"
+              class="alert alert-success d-none"
+              role="status"
+            ></div>
+            <div class="table-responsive">
+              <table class="table table-striped table-hover align-middle">
+                <thead>
+                  <tr>
+                    <th>E-mail</th>
+                    <th>Nome</th>
+                    <th>Perfil atual</th>
+                    <th>Novo perfil</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
 
-        <footer>
-            <p>2026 Sistema de Controle e Manutenção de Equipamentos ADS2026-2</p>
-        </footer>
-        <script type="module" src="../js/users.js"></script>
-    </body>
+    <footer>
+      <p>2026 Sistema de Controle e Manutenção de Equipamentos ADS2026-2</p>
+    </footer>
+    <script type="module" src="../js/users.js"></script>
+  </body>
 </html>

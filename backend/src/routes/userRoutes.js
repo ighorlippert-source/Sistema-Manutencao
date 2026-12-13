@@ -2,7 +2,11 @@ const express = require("express");
 const router = express.Router();
 const authenticateToken = require("../middlewares/authenticateToken");
 const authorizeRoles = require("../middlewares/authorizeRoles");
-const { getMe, listUsers, updateUserRole } = require("../controllers/userController");
+const {
+  getMe,
+  listUsers,
+  updateUserRole,
+} = require("../controllers/userController");
 
 router.use(authenticateToken);
 

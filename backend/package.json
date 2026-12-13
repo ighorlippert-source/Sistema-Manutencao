@@ -20,6 +20,7 @@
     "dotenv": "^18.0.5",
     "express": "^5.2.1",
     "firebase-admin": "^14.5.0",
-    "prisma": "^6.19.3"
+    "prisma": "^6.19.3",
+    "seed": "node src/scripts/seedUsers.js"
   }
 }

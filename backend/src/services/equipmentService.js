@@ -1,43 +1,51 @@
 const prisma = require("../database/prisma");
 
-async function getAllEquipments(){
-    return await prisma.equipment.findMany({
-        orderBy:{id: "desc"}
-    });
+const equipmentInclude = {
+  category: true,
+  location: true,
 };
 
-async function getEquipmentById(id){
-    return await prisma.equipment.findUnique({
-        where: {
-            id
-        }
-    });
-};
+async function getAllEquipments() {
+  return await prisma.equipment.findMany({
+    include: equipmentInclude,
+    orderBy: { id: "desc" },
+  });
+}
 
-async function createEquipment(data){
-    return await prisma.equipment.create({
-        data 
-    });
-};
+async function getEquipmentById(id) {
+  return await prisma.equipment.findUnique({
+    where: {
+      id,
+    },
+    include: equipmentInclude,
+  });
+}
 
-async function updateEquipment(id,data){
-    return await prisma.equipment.update({
-        where:{id}, 
-        data
-    });
-};
+async function createEquipment(data) {
+  return await prisma.equipment.create({
+    data,
+    include: equipmentInclude,
+  });
+}
 
+async function updateEquipment(id, data) {
+  return await prisma.equipment.update({
+    where: { id },
+    data,
+    include: equipmentInclude,
+  });
+}
 
-async function deleteEquipment(id){
-    return await prisma.equipment.delete({
-        where:{id}
-    });
-};
+async function deleteEquipment(id) {
+  return await prisma.equipment.delete({
+    where: { id },
+  });
+}
 
-module.exports ={
-    getAllEquipments,
-    getEquipmentById,
-    createEquipment,
-    updateEquipment,
-    deleteEquipment
+module.exports = {
+  getAllEquipments,
+  getEquipmentById,
+  createEquipment,
+  updateEquipment,
+  deleteEquipment,
 };
