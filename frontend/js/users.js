@@ -8,6 +8,7 @@ import { refreshUserRole, isAdmin, getRoleLabel } from "./auth-role.js";
 
 const logoutButton = document.getElementById("logoutButton");
 const userInfo = document.getElementById("userInfo");
+const roleBadge = document.getElementById("roleBadge");
 const usersTable = document.getElementById("usersTable");
 const usersContent = document.getElementById("usersContent");
 const restrictedMessage = document.getElementById("restrictedMessage");
@@ -57,6 +58,10 @@ onAuthStateChanged(auth, async (user) => {
     role = await refreshUserRole(user);
   } catch (error) {
     console.error("Falha ao obter o perfil:", error.code);
+  }
+  if (roleBadge) {
+    roleBadge.textContent = "Perfil: " + getRoleLabel(role);
+    roleBadge.classList.remove("d-none");
   }
   if (!isAdmin(role)) {
     // Sem permissão: mostra aviso e não chama a API.
