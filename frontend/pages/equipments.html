@@ -46,6 +46,7 @@
             <table class="table table-striped table-hover align-middle">
               <thead>
                 <tr>
+                  <th>Foto</th>
                   <th>Equipamento</th>
                   <th>Patrimônio</th>
                   <th>Categoria</th>
@@ -108,6 +109,28 @@
             <div class="mb-3">
               <label for="equipmentAcquisitionDate" class="form-label">Data de aquisição (opcional)</label>
               <input type="date" id="equipmentAcquisitionDate" class="form-control" />
+            </div>
+            <div class="mb-3">
+              <label for="equipmentPhoto" class="form-label">Foto do equipamento (opcional)</label>
+              <input
+                type="file"
+                id="equipmentPhoto"
+                class="form-control"
+                accept="image/jpeg,image/png,image/webp"
+              />
+              <div class="form-text">Formatos aceitos: JPG, PNG ou WEBP (máximo 5 MB).</div>
+              <div id="photoFeedback" class="invalid-feedback">
+                Envie uma imagem JPG, PNG ou WEBP com até 5 MB.
+              </div>
+              <div id="photoPreviewContainer" class="mt-2 d-none">
+                <img
+                  id="photoPreview"
+                  src=""
+                  alt="Pré-visualização do equipamento"
+                  class="img-thumbnail object-fit-cover"
+                  style="width: 120px; height: 120px"
+                />
+              </div>
             </div>
           </div>
           <div class="modal-footer">

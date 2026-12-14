@@ -16,10 +16,12 @@
   "type": "commonjs",
   "dependencies": {
     "@prisma/client": "^6.19.3",
+    "@supabase/supabase-js": "^2.120.0",
     "cors": "^2.8.6",
     "dotenv": "^18.0.5",
     "express": "^5.2.1",
     "firebase-admin": "^14.5.0",
+    "multer": "^2.5.0",
     "prisma": "^6.19.3",
     "seed": "node src/scripts/seedUsers.js"
   }

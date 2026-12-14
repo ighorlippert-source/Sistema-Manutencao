@@ -29,15 +29,19 @@ export async function apiRequest(path, options = {}) {
   }
   const idToken = await currentUser.getIdToken();
 
+  // Quando o corpo for FormData, o navegador precisa definir o Content-Type sozinho.
+  const isFormData = options.body instanceof FormData;
+  const headers = {
+    ...(isFormData ? {} : { "Content-Type": "application/json" }),
+    ...options.headers,
+    Authorization: `Bearer ${idToken}`,
+  };
+
   let response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...options.headers,
-        Authorization: `Bearer ${idToken}`,
-      },
+      headers,
     });
   } catch (error) {
     throw new ApiError(

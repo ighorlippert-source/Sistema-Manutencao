@@ -29,6 +29,10 @@ const categoryInput = document.getElementById("equipmentCategory");
 const locationInput = document.getElementById("equipmentLocation");
 const statusInput = document.getElementById("equipmentStatus");
 const dateInput = document.getElementById("equipmentAcquisitionDate");
+const photoInput = document.getElementById("equipmentPhoto");
+const photoFeedback = document.getElementById("photoFeedback");
+const photoPreviewContainer = document.getElementById("photoPreviewContainer");
+const photoPreview = document.getElementById("photoPreview");
 const btnSave = document.getElementById("btnSaveEquipment");
 const equipmentModal = new bootstrap.Modal(document.getElementById("equipmentModal"));
 
@@ -36,6 +40,9 @@ const deleteModal = new bootstrap.Modal(document.getElementById("deleteModal"));
 const deleteMessage = document.getElementById("deleteMessage");
 const deleteAlert = document.getElementById("deleteAlert");
 const btnConfirmDelete = document.getElementById("btnConfirmDelete");
+
+const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 
 const statusLabels = {
   active: "Ativo",
@@ -50,6 +57,8 @@ let locations = [];
 let editingId = null;
 let deletingId = null;
 let currentRole = "viewer";
+let currentPhotoUrl = null;
+let previewObjectUrl = null;
 
 function showIn(element, message) {
   element.textContent = message;
@@ -64,6 +73,42 @@ function hideIn(element) {
 function showSuccess(message) {
   showIn(pageSuccess, message);
   setTimeout(() => hideIn(pageSuccess), 5000);
+}
+
+function revokePreviewObjectUrl() {
+  if (previewObjectUrl) {
+    URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+  }
+}
+
+function showPhotoPreview(url) {
+  if (!url) {
+    photoPreview.removeAttribute("src");
+    photoPreviewContainer.classList.add("d-none");
+    return;
+  }
+  photoPreview.src = url;
+  photoPreviewContainer.classList.remove("d-none");
+}
+
+function validateSelectedPhoto(file) {
+  if (!file) {
+    photoInput.classList.remove("is-invalid");
+    return true;
+  }
+  if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
+    photoFeedback.textContent = "Formato inválido. Envie apenas JPG, PNG ou WEBP.";
+    photoInput.classList.add("is-invalid");
+    return false;
+  }
+  if (file.size > MAX_PHOTO_SIZE) {
+    photoFeedback.textContent = "A imagem excede o limite máximo de 5 MB.";
+    photoInput.classList.add("is-invalid");
+    return false;
+  }
+  photoInput.classList.remove("is-invalid");
+  return true;
 }
 
 async function redirectIfUnauthorized(error) {
@@ -110,6 +155,44 @@ function createCell(text) {
   return cell;
 }
 
+function isSafeHttpUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function createPhotoCell(equipment) {
+  const cell = document.createElement("td");
+  if (!equipment.photoUrl || !isSafeHttpUrl(equipment.photoUrl)) {
+    const placeholder = document.createElement("span");
+    placeholder.className = "text-muted small";
+    placeholder.textContent = "Sem foto";
+    cell.appendChild(placeholder);
+    return cell;
+  }
+
+  const link = document.createElement("a");
+  link.href = equipment.photoUrl;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.title = "Abrir imagem em nova aba";
+
+  const img = document.createElement("img");
+  img.src = equipment.photoUrl;
+  img.alt = "Foto de " + (equipment.name || "equipamento");
+  img.className = "rounded border object-fit-cover";
+  img.style.width = "48px";
+  img.style.height = "48px";
+  img.loading = "lazy";
+
+  link.appendChild(img);
+  cell.appendChild(link);
+  return cell;
+}
+
 function createActionButton(label, className, action, id) {
   const button = document.createElement("button");
   button.type = "button";
@@ -144,7 +227,7 @@ function renderMessageRow(text) {
   equipmentsTable.replaceChildren();
   const row = document.createElement("tr");
   const cell = document.createElement("td");
-  cell.colSpan = 7;
+  cell.colSpan = 8;
   cell.className = "text-center text-muted";
   cell.textContent = text;
   row.appendChild(cell);
@@ -171,6 +254,7 @@ function renderTable() {
   equipmentsTable.replaceChildren();
   equipments.forEach((equipment) => {
     const row = document.createElement("tr");
+    row.appendChild(createPhotoCell(equipment));
     row.appendChild(createCell(equipment.name));
     row.appendChild(createCell(equipment.patrimony));
     row.appendChild(createCell(getCategoryName(equipment)));
@@ -218,6 +302,9 @@ function resetForm() {
   equipmentForm.querySelectorAll(".is-invalid").forEach((el) => el.classList.remove("is-invalid"));
   hideIn(formAlert);
   statusInput.querySelectorAll("option[data-legacy]").forEach((option) => option.remove());
+  currentPhotoUrl = null;
+  revokePreviewObjectUrl();
+  showPhotoPreview(null);
 }
 
 function selectStatus(status) {
@@ -231,6 +318,25 @@ function selectStatus(status) {
   }
   statusInput.value = status;
 }
+
+photoInput.addEventListener("change", () => {
+  revokePreviewObjectUrl();
+  const file = photoInput.files[0];
+
+  if (!file) {
+    photoInput.classList.remove("is-invalid");
+    showPhotoPreview(currentPhotoUrl);
+    return;
+  }
+
+  if (!validateSelectedPhoto(file)) {
+    showPhotoPreview(currentPhotoUrl);
+    return;
+  }
+
+  previewObjectUrl = URL.createObjectURL(file);
+  showPhotoPreview(previewObjectUrl);
+});
 
 btnNewEquipment.addEventListener("click", () => {
   editingId = null;
@@ -269,6 +375,8 @@ equipmentsTable.addEventListener("click", async (event) => {
     locationInput.value = equipment.locationId ? String(equipment.locationId) : "";
     selectStatus(equipment.status);
     dateInput.value = equipment.acquisitionDate ? String(equipment.acquisitionDate).slice(0, 10) : "";
+    currentPhotoUrl = equipment.photoUrl && isSafeHttpUrl(equipment.photoUrl) ? equipment.photoUrl : null;
+    showPhotoPreview(currentPhotoUrl);
     equipmentModal.show();
   } catch (error) {
     if (await redirectIfUnauthorized(error)) return;
@@ -284,6 +392,9 @@ function validateForm() {
     input.classList.toggle("is-invalid", empty);
     if (empty) valid = false;
   });
+  if (!validateSelectedPhoto(photoInput.files[0])) {
+    valid = false;
+  }
   return valid;
 }
 
@@ -292,21 +403,25 @@ equipmentForm.addEventListener("submit", async (event) => {
   hideIn(formAlert);
   if (!validateForm()) return;
 
-  const payload = {
-    name: nameInput.value.trim(),
-    patrimony: patrimonyInput.value.trim(),
-    categoryId: Number(categoryInput.value),
-    locationId: Number(locationInput.value),
-    status: statusInput.value,
-    acquisitionDate: dateInput.value === "" ? null : dateInput.value,
-  };
+  const formData = new FormData();
+  formData.append("name", nameInput.value.trim());
+  formData.append("patrimony", patrimonyInput.value.trim());
+  formData.append("categoryId", categoryInput.value);
+  formData.append("locationId", locationInput.value);
+  formData.append("status", statusInput.value);
+  formData.append("acquisitionDate", dateInput.value);
+
+  const selectedFile = photoInput.files[0];
+  if (selectedFile) {
+    formData.append("photo", selectedFile);
+  }
 
   const isEditing = editingId !== null;
   btnSave.disabled = true;
   try {
     await apiRequest(isEditing ? "/equipments/" + editingId : "/equipments", {
       method: isEditing ? "PUT" : "POST",
-      body: JSON.stringify(payload),
+      body: formData,
     });
     equipmentModal.hide();
     showSuccess(isEditing ? "Equipamento atualizado com sucesso." : "Equipamento cadastrado com sucesso.");
