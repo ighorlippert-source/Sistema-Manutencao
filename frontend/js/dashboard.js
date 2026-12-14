@@ -12,6 +12,9 @@ const preventiveTotal = document.querySelector("#preventiveTotal");
 const maintenanceEquipmentsTotal = document.querySelector(
   "#maintenanceEquipmentsTotal",
 );
+const openOrdersTotal = document.querySelector("#openOrdersTotal");
+const inProgressOrdersTotal = document.querySelector("#inProgressOrdersTotal");
+const completedOrdersTotal = document.querySelector("#completedOrdersTotal");
 const equipmentsTable = document.querySelector("#equipmentsTable");
 const searchInput = document.getElementById("searchInput");
 const searchForm = document.getElementById("searchForm");
@@ -25,6 +28,7 @@ const pageAlert = document.getElementById("pageAlert");
 
 // Estado único da tela, alimentado pela API.
 let equipments = [];
+let serviceOrders = [];
 
 const statusLabels = {
   active: "Ativo",
@@ -32,6 +36,16 @@ const statusLabels = {
   preventive: "Preventiva",
   inactive: "Inativo",
 };
+
+const OPEN_STATUSES = ["open", "aberta"];
+const IN_PROGRESS_STATUSES = ["in_progress", "em_andamento"];
+const COMPLETED_STATUSES = [
+  "completed",
+  "concluida",
+  "concluída",
+  "finalizada",
+  "done",
+];
 
 function showAlert(message) {
   pageAlert.textContent = message;
@@ -61,7 +75,7 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
   userInfo.textContent = `Usuário: ${user.email}`;
-  await loadEquipments();
+  await loadDashboardData();
 });
 
 logoutButton.addEventListener("click", async () => {
@@ -74,13 +88,23 @@ logoutButton.addEventListener("click", async () => {
   }
 });
 
-// Calcula os indicadores a partir da lista carregada.
+// Calcula os indicadores de equipamentos e ordens de serviço.
 function dashboardRefresh() {
-  const countByStatus = (status) =>
+  const countEquipmentsByStatus = (status) =>
     equipments.filter((equipment) => equipment.status === status).length;
-  activeTotal.textContent = countByStatus("active");
-  maintenanceEquipmentsTotal.textContent = countByStatus("maintenance");
-  preventiveTotal.textContent = countByStatus("preventive");
+
+  activeTotal.textContent = countEquipmentsByStatus("active");
+  maintenanceEquipmentsTotal.textContent = countEquipmentsByStatus("maintenance");
+  preventiveTotal.textContent = countEquipmentsByStatus("preventive");
+
+  const countOrdersByStatuses = (allowed) =>
+    serviceOrders.filter((order) =>
+      allowed.includes(String(order.status || "").trim().toLowerCase()),
+    ).length;
+
+  openOrdersTotal.textContent = countOrdersByStatuses(OPEN_STATUSES);
+  inProgressOrdersTotal.textContent = countOrdersByStatuses(IN_PROGRESS_STATUSES);
+  completedOrdersTotal.textContent = countOrdersByStatuses(COMPLETED_STATUSES);
 }
 
 function createCell(text) {
@@ -146,7 +170,7 @@ btnSave.addEventListener("click", async function () {
     modal.hide();
     equipmentName.value = "";
     equipmentPatrimony.value = "";
-    await loadEquipments();
+    await loadDashboardData();
   } catch (error) {
     handleApiError(error);
   }
@@ -160,15 +184,26 @@ equipmentsTable.addEventListener("click", async function (event) {
   }
   try {
     await apiRequest(`/equipments/${button.dataset.id}`, { method: "DELETE" });
-    await loadEquipments();
+    await loadDashboardData();
   } catch (error) {
     handleApiError(error);
   }
 });
 
-async function loadEquipments() {
+async function loadDashboardData() {
   try {
-    equipments = await apiRequest("/equipments");
+    const [eqRes, ordersRes] = await Promise.all([
+      apiRequest("/equipments"),
+      apiRequest("/service-orders"),
+    ]);
+
+    equipments = Array.isArray(eqRes)
+      ? eqRes
+      : eqRes.equipments || eqRes.data || [];
+    serviceOrders = Array.isArray(ordersRes)
+      ? ordersRes
+      : ordersRes.serviceOrders || ordersRes.orders || ordersRes.data || [];
+
     hideAlert();
     dashboardRefresh();
     applySearchFilter();

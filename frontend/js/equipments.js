@@ -36,6 +36,13 @@ const photoPreview = document.getElementById("photoPreview");
 const btnSave = document.getElementById("btnSaveEquipment");
 const equipmentModal = new bootstrap.Modal(document.getElementById("equipmentModal"));
 
+const historyModal = new bootstrap.Modal(document.getElementById("historyModal"));
+const historyModalTitle = document.getElementById("historyModalTitle");
+const historySubtitle = document.getElementById("historySubtitle");
+const historyAlert = document.getElementById("historyAlert");
+const historyTableBody = document.getElementById("historyTableBody");
+const btnOpenInServiceOrders = document.getElementById("btnOpenInServiceOrders");
+
 const deleteModal = new bootstrap.Modal(document.getElementById("deleteModal"));
 const deleteMessage = document.getElementById("deleteMessage");
 const deleteAlert = document.getElementById("deleteAlert");
@@ -51,9 +58,58 @@ const statusLabels = {
   inactive: "Inativo",
 };
 
+const orderStatusLabels = {
+  open: "Aberta",
+  aberta: "Aberta",
+  in_progress: "Em andamento",
+  em_andamento: "Em andamento",
+  completed: "Concluída",
+  concluida: "Concluída",
+  concluída: "Concluída",
+  finalizada: "Concluída",
+  canceled: "Cancelada",
+  cancelada: "Cancelada",
+};
+
+const orderStatusBadgeClasses = {
+  open: "text-bg-warning",
+  aberta: "text-bg-warning",
+  in_progress: "text-bg-primary",
+  em_andamento: "text-bg-primary",
+  completed: "text-bg-success",
+  concluida: "text-bg-success",
+  concluída: "text-bg-success",
+  finalizada: "text-bg-success",
+  canceled: "text-bg-secondary",
+  cancelada: "text-bg-secondary",
+};
+
+const orderPriorityLabels = {
+  low: "Baixa",
+  baixa: "Baixa",
+  medium: "Média",
+  media: "Média",
+  média: "Média",
+  high: "Alta",
+  alta: "Alta",
+  urgent: "Urgente",
+  urgente: "Urgente",
+};
+
+const orderTypeLabels = {
+  corrective: "Corretiva",
+  corretiva: "Corretiva",
+  preventive: "Preventiva",
+  preventiva: "Preventiva",
+  predictive: "Preditiva",
+  preditiva: "Preditiva",
+};
+
 let equipments = [];
 let categories = [];
 let locations = [];
+let technicians = [];
+let serviceOrders = [];
 let editingId = null;
 let deletingId = null;
 let currentRole = "viewer";
@@ -149,8 +205,9 @@ logoutButton.addEventListener("click", async () => {
   }
 });
 
-function createCell(text) {
+function createCell(text, className = "") {
   const cell = document.createElement("td");
+  if (className) cell.className = className;
   cell.textContent = text;
   return cell;
 }
@@ -246,6 +303,12 @@ function getLocationName(equipment) {
   return found ? found.name : "-";
 }
 
+function getTechnicianName(order) {
+  if (order.technician && order.technician.name) return order.technician.name;
+  const found = technicians.find((t) => t.id === order.technicianId);
+  return found ? found.name : "-";
+}
+
 function renderTable() {
   if (equipments.length === 0) {
     renderMessageRow("Nenhum equipamento cadastrado.");
@@ -261,30 +324,114 @@ function renderTable() {
     row.appendChild(createCell(getLocationName(equipment)));
     row.appendChild(createCell(statusLabels[equipment.status] || equipment.status));
     row.appendChild(createCell(formatDate(equipment.acquisitionDate)));
+
     const actions = document.createElement("td");
+    actions.appendChild(
+      createActionButton("Histórico", "btn-outline-secondary", "history", equipment.id)
+    );
     if (canEditEquipments(currentRole)) {
       actions.appendChild(createActionButton("Editar", "btn-outline-primary", "edit", equipment.id));
       actions.appendChild(createActionButton("Excluir", "btn-danger", "delete", equipment.id));
-    } else {
-      actions.textContent = "-";
-      actions.classList.add("text-muted");
     }
+
     row.appendChild(actions);
     equipmentsTable.appendChild(row);
   });
 }
 
+async function openHistoryModal(equipmentId) {
+  const equipment = equipments.find((item) => item.id === equipmentId);
+  hideIn(historyAlert);
+
+  historyModalTitle.textContent = equipment
+    ? `Histórico de Manutenções - ${equipment.name}`
+    : "Histórico de Manutenções";
+  historySubtitle.textContent = equipment
+    ? `Patrimônio: ${equipment.patrimony} | Local: ${getLocationName(equipment)}`
+    : "";
+  btnOpenInServiceOrders.href = `service-orders.html?equipmentId=${equipmentId}`;
+
+  historyTableBody.replaceChildren();
+  const loadingRow = document.createElement("tr");
+  const loadingCell = document.createElement("td");
+  loadingCell.colSpan = 8;
+  loadingCell.className = "text-center text-muted";
+  loadingCell.textContent = "Carregando histórico...";
+  loadingRow.appendChild(loadingCell);
+  historyTableBody.appendChild(loadingRow);
+
+  historyModal.show();
+
+  try {
+    const ordersRes = await apiRequest("/service-orders");
+    serviceOrders = Array.isArray(ordersRes)
+      ? ordersRes
+      : ordersRes.serviceOrders || ordersRes.orders || ordersRes.data || [];
+
+    const equipmentOrders = serviceOrders
+      .filter((order) => Number(order.equipmentId) === equipmentId)
+      .sort((a, b) => new Date(b.date || b.createdAt) - new Date(a.date || a.createdAt));
+
+    historyTableBody.replaceChildren();
+
+    if (equipmentOrders.length === 0) {
+      const emptyRow = document.createElement("tr");
+      const emptyCell = document.createElement("td");
+      emptyCell.colSpan = 8;
+      emptyCell.className = "text-center text-muted";
+      emptyCell.textContent = "Nenhuma manutenção registrada para este equipamento.";
+      emptyRow.appendChild(emptyCell);
+      historyTableBody.appendChild(emptyRow);
+      return;
+    }
+
+    equipmentOrders.forEach((order) => {
+      const row = document.createElement("tr");
+      const typeKey = String(order.type || "").toLowerCase();
+      const priorityKey = String(order.priority || "").toLowerCase();
+      const statusKey = String(order.status || "").toLowerCase();
+
+      row.appendChild(createCell("#" + order.id));
+      row.appendChild(createCell(formatDate(order.date)));
+      row.appendChild(createCell(formatDate(order.completedAt)));
+      row.appendChild(createCell(orderTypeLabels[typeKey] || order.type || "-"));
+      row.appendChild(createCell(orderPriorityLabels[priorityKey] || order.priority || "-"));
+
+      const statusCell = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = "badge " + (orderStatusBadgeClasses[statusKey] || "text-bg-secondary");
+      badge.textContent = orderStatusLabels[statusKey] || order.status || "-";
+      statusCell.appendChild(badge);
+      row.appendChild(statusCell);
+
+      row.appendChild(createCell(getTechnicianName(order)));
+
+      const descCell = createCell(order.description || "-");
+      descCell.style.minWidth = "180px";
+      row.appendChild(descCell);
+
+      historyTableBody.appendChild(row);
+    });
+  } catch (error) {
+    if (await redirectIfUnauthorized(error)) return;
+    historyTableBody.replaceChildren();
+    showIn(historyAlert, error.message);
+  }
+}
+
 async function loadData() {
   renderMessageRow("Carregando equipamentos...");
   try {
-    const [eqRes, catRes, locRes] = await Promise.all([
+    const [eqRes, catRes, locRes, techRes] = await Promise.all([
       apiRequest("/equipments"),
       apiRequest("/categories"),
       apiRequest("/locations"),
+      apiRequest("/technicians"),
     ]);
     equipments = Array.isArray(eqRes) ? eqRes : eqRes.equipments || eqRes.data || [];
     categories = Array.isArray(catRes) ? catRes : catRes.categories || catRes.data || [];
     locations = Array.isArray(locRes) ? locRes : locRes.locations || locRes.data || [];
+    technicians = Array.isArray(techRes) ? techRes : techRes.technicians || techRes.data || [];
     populateSelect(categoryInput, categories, "Selecione uma categoria");
     populateSelect(locationInput, locations, "Selecione um local");
     hideIn(pageAlert);
@@ -353,6 +500,11 @@ equipmentsTable.addEventListener("click", async (event) => {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
   const id = Number(button.dataset.id);
+
+  if (button.dataset.action === "history") {
+    await openHistoryModal(id);
+    return;
+  }
 
   if (button.dataset.action === "delete") {
     const equipment = equipments.find((item) => item.id === id);

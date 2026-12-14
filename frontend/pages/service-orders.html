@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ordens de Serviço - Sistema de Manutenção</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/dashboard.css" />
+    <link rel="stylesheet" href="../css/forms.css" />
+  </head>
+  <body class="bg-light">
+    <div class="container-fluid">
+      <div class="row">
+        <aside class="col-md-3 col-lg-2 bg-dark text-white min-vh-100">
+          <h4 class="mb-4">Manutenção</h4>
+          <p id="userInfo"></p>
+          <p>
+            <span id="roleBadge" class="badge text-bg-secondary d-none"></span>
+          </p>
+          <nav class="nav flex-column">
+            <a class="nav-link text-white" href="dashboard.html">Dashboard</a>
+            <a class="nav-link text-white" href="equipments.html">Equipamentos</a>
+            <a class="nav-link text-white active" href="service-orders.html">Ordens de Serviço</a>
+            <a class="nav-link text-white d-none" id="navUsers" href="users.html">Usuários</a>
+            <a class="nav-link text-white" href="categories.html">Categorias</a>
+            <a class="nav-link text-white" href="locations.html">Locais</a>
+            <a class="nav-link text-white" href="technicians.html">Técnicos</a>
+            <button id="logoutButton" class="btn btn-outline-danger">Sair</button>
+          </nav>
+        </aside>
+
+        <main class="col-md-9 col-lg-10 p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h4 mb-0">Ordens de Serviço</h2>
+            <button id="btnNewOrder" type="button" class="btn btn-primary d-none">
+              Nova Ordem de Serviço
+            </button>
+          </div>
+
+          <div id="pageAlert" class="alert alert-danger d-none" role="alert"></div>
+          <div id="pageSuccess" class="alert alert-success d-none" role="status"></div>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                  <label for="filterStatus" class="form-label small mb-1">Status</label>
+                  <select id="filterStatus" class="form-select form-select-sm">
+                    <option value="">Todos os status</option>
+                    <option value="open">Aberta</option>
+                    <option value="in_progress">Em andamento</option>
+                    <option value="completed">Concluída</option>
+                    <option value="canceled">Cancelada</option>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label for="filterPriority" class="form-label small mb-1">Prioridade</label>
+                  <select id="filterPriority" class="form-select form-select-sm">
+                    <option value="">Todas as prioridades</option>
+                    <option value="low">Baixa</option>
+                    <option value="medium">Média</option>
+                    <option value="high">Alta</option>
+                    <option value="urgent">Urgente</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label for="filterEquipment" class="form-label small mb-1">Equipamento</label>
+                  <select id="filterEquipment" class="form-select form-select-sm">
+                    <option value="">Todos os equipamentos</option>
+                  </select>
+                </div>
+                <div class="col-md-2 d-grid">
+                  <button id="btnClearFilters" type="button" class="btn btn-outline-secondary btn-sm">
+                    Limpar filtros
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Equipamento</th>
+                  <th>Técnico</th>
+                  <th>Tipo</th>
+                  <th>Prioridade</th>
+                  <th>Status</th>
+                  <th>Abertura</th>
+                  <th>Conclusão</th>
+                  <th>Descrição</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTable"></tbody>
+            </table>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="modal fade" id="orderModal" tabindex="-1" aria-labelledby="orderModalTitle" aria-hidden="true">
+      <div class="modal-dialog">
+        <form class="modal-content" id="orderForm" novalidate>
+          <div class="modal-header">
+            <h5 class="modal-title" id="orderModalTitle">Nova Ordem de Serviço</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          </div>
+          <div class="modal-body">
+            <div id="formAlert" class="alert alert-danger d-none" role="alert"></div>
+
+            <div class="mb-3">
+              <label for="orderEquipment" class="form-label">Equipamento</label>
+              <select id="orderEquipment" class="form-select" required>
+                <option value="">Selecione um equipamento</option>
+              </select>
+              <div class="invalid-feedback">Selecione um equipamento.</div>
+            </div>
+
+            <div class="mb-3">
+              <label for="orderTechnician" class="form-label">Técnico responsável</label>
+              <select id="orderTechnician" class="form-select" required>
+                <option value="">Selecione um técnico</option>
+              </select>
+              <div class="invalid-feedback">Selecione um técnico.</div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="orderType" class="form-label">Tipo de manutenção</label>
+                <select id="orderType" class="form-select" required>
+                  <option value="corrective">Corretiva</option>
+                  <option value="preventive">Preventiva</option>
+                  <option value="predictive">Preditiva</option>
+                </select>
+                <div class="invalid-feedback">Selecione o tipo.</div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label for="orderPriority" class="form-label">Prioridade</label>
+                <select id="orderPriority" class="form-select" required>
+                  <option value="low">Baixa</option>
+                  <option value="medium" selected>Média</option>
+                  <option value="high">Alta</option>
+                  <option value="urgent">Urgente</option>
+                </select>
+                <div class="invalid-feedback">Selecione a prioridade.</div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="orderStatus" class="form-label">Status</label>
+                <select id="orderStatus" class="form-select" required>
+                  <option value="open">Aberta</option>
+                  <option value="in_progress">Em andamento</option>
+                  <option value="completed">Concluída</option>
+                  <option value="canceled">Cancelada</option>
+                </select>
+                <div class="invalid-feedback">Selecione o status.</div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label for="orderDate" class="form-label">Data de abertura</label>
+                <input type="date" id="orderDate" class="form-control" />
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="orderDescription" class="form-label">Descrição do problema / serviço</label>
+              <textarea id="orderDescription" class="form-control" rows="3" required></textarea>
+              <div class="invalid-feedback">Descreva o serviço a ser realizado.</div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" id="btnSaveOrder" class="btn btn-success">Salvar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalTitle" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="deleteModalTitle">Excluir ordem de serviço</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          </div>
+          <div class="modal-body">
+            <div id="deleteAlert" class="alert alert-danger d-none" role="alert"></div>
+            <p id="deleteMessage" class="mb-0"></p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="button" id="btnConfirmDelete" class="btn btn-danger">Excluir</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <p>2026 Sistema de Controle e Manutenção de Equipamentos ADS2026-2</p>
+    </footer>
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+      crossorigin="anonymous"
+    ></script>
+    <script type="module" src="../js/service-orders.js"></script>
+  </body>
+</html>

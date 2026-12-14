@@ -26,6 +26,7 @@
           <nav class="nav flex-column">
             <a class="nav-link text-white" href="dashboard.html">Dashboard</a>
             <a class="nav-link text-white active" href="equipments.html">Equipamentos</a>
+            <a class="nav-link text-white" href="service-orders.html">Ordens de Serviço</a>
             <a class="nav-link text-white d-none" id="navUsers" href="users.html">Usuários</a>
             <a class="nav-link text-white" href="categories.html">Categorias</a>
             <a class="nav-link text-white" href="locations.html">Locais</a>
@@ -138,6 +139,44 @@
             <button type="submit" id="btnSaveEquipment" class="btn btn-success">Salvar</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <div class="modal fade" id="historyModal" tabindex="-1" aria-labelledby="historyModalTitle" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="historyModalTitle">Histórico de Manutenções</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          </div>
+          <div class="modal-body">
+            <p id="historySubtitle" class="text-muted small mb-3"></p>
+            <div id="historyAlert" class="alert alert-danger d-none" role="alert"></div>
+            <div class="table-responsive">
+              <table class="table table-sm table-striped align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Abertura</th>
+                    <th>Conclusão</th>
+                    <th>Tipo</th>
+                    <th>Prioridade</th>
+                    <th>Status</th>
+                    <th>Técnico</th>
+                    <th>Descrição</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <a id="btnOpenInServiceOrders" href="service-orders.html" class="btn btn-outline-primary">
+              Gerenciar Ordens de Serviço
+            </a>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+          </div>
+        </div>
       </div>
     </div>
 
