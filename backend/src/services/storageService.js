@@ -23,6 +23,22 @@ function getSupabaseClient() {
     );
   }
 
+  try {
+    const parsed = new URL(supabaseUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error("protocolo inválido");
+    }
+  } catch {
+    const preview =
+      supabaseUrl.startsWith("eyJ") || supabaseUrl.startsWith("sb_")
+        ? `[PARECE UMA CHAVE DE API: ${supabaseUrl.slice(0, 12)}...]`
+        : JSON.stringify(supabaseUrl.slice(0, 60));
+
+    throw new Error(
+      `SUPABASE_URL inválida no ambiente (tamanho=${supabaseUrl.length}, início=${preview}).`
+    );
+  }
+
   return createClient(supabaseUrl, supabaseKey, {
     auth: {
       persistSession: false,
