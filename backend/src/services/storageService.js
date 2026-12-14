@@ -7,10 +7,15 @@ const MIME_EXTENSIONS = {
   "image/webp": "webp",
 };
 
-// Inicializa o cliente usando as variáveis do .env / Render
+// Remove espaços extras e aspas acidentais copiadas do .env para o Render
+function cleanEnv(value) {
+  if (!value) return "";
+  return value.trim().replace(/^["']|["']$/g, "").trim();
+}
+
 function getSupabaseClient() {
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const supabaseUrl = cleanEnv(process.env.SUPABASE_URL).replace(/\/+$/, "");
+  const supabaseKey = cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY);
 
   if (!supabaseUrl || !supabaseKey) {
     throw new Error(
@@ -18,11 +23,16 @@ function getSupabaseClient() {
     );
   }
 
-  return createClient(supabaseUrl, supabaseKey);
+  return createClient(supabaseUrl, supabaseKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
 }
 
 function getBucketName() {
-  return process.env.SUPABASE_BUCKET || "equipamentos";
+  return cleanEnv(process.env.SUPABASE_BUCKET) || "equipamentos";
 }
 
 // Envia o buffer da imagem para o bucket e retorna a URL pública
@@ -30,18 +40,31 @@ async function uploadEquipmentImage(file) {
   const supabase = getSupabaseClient();
   const bucket = getBucketName();
 
-  // Gera nome único para evitar sobrescrever arquivos ou problemas com acentos/espaços
   const extension = MIME_EXTENSIONS[file.mimetype] || "jpg";
   const fileName = `${Date.now()}-${crypto.randomUUID()}.${extension}`;
 
   const { error } = await supabase.storage
     .from(bucket)
-    .upload(fileName, file.buffer, {
-      contentType: file.mimetype, // Garante que o navegador exiba a imagem em vez de baixar
+    .upload(fileName, new Uint8Array(file.buffer), {
+      contentType: file.mimetype,
       upsert: false,
     });
 
   if (error) {
+    const rawKey = cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY);
+    console.error("[Storage] Detalhes da falha no Supabase:", {
+      url: cleanEnv(process.env.SUPABASE_URL),
+      bucket,
+      keyPrefix: rawKey.slice(0, 10),
+      keyLength: rawKey.length,
+      fileName,
+      mimetype: file.mimetype,
+      fileSize: file.size,
+      statusCode: error.statusCode,
+      errorName: error.name,
+      errorDetail: error.error,
+      message: error.message,
+    });
     throw new Error(`Falha ao enviar imagem para o Supabase: ${error.message}`);
   }
 
